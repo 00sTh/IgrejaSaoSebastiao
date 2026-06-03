@@ -39,6 +39,9 @@ export default function SiteFooter({ rodapeTexto }: { rodapeTexto?: string }) {
             <i className="fas fa-church" /> Arquidiocese de Mariana
           </a>
         </div>
+        <p style={{ fontSize: '0.75rem', opacity: 0.55, marginTop: 18 }}>
+          Desenvolvido por José Matheus
+        </p>
       </div>
     </footer>
   )
