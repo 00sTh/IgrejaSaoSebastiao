@@ -9,7 +9,7 @@ export default function SiteFooter({ rodapeTexto }: { rodapeTexto?: string }) {
           {rodapeTexto || 'Igreja São Sebastião. Todos os direitos reservados.'}
         </p>
         <p style={{ fontSize: '0.8rem', opacity: 0.65, marginTop: 4 }}>
-          Paróquia São Sebastião em Ponte Nova — CNPJ: 19.714.054/0001-47
+          Paróquia São Sebastião em Ponte Nova/MG
         </p>
         <ul className="footer-links">
           <li>
