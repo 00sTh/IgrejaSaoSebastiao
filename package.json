@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "prisma generate && next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
+    "smoke:admin-db": "node scripts/smoke-admin-db.mjs",
     "postinstall": "prisma generate"
   },
   "dependencies": {

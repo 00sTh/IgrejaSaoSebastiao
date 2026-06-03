@@ -1,150 +1,98 @@
 # CLAUDE.md
 
-Site e painel administrativo da Igreja São Sebastião (Ponte Nova/MG). Portuguese (pt-BR) codebase.
+Site e painel administrativo da Paróquia São Sebastião (Ponte Nova/MG). Código e conteúdo em pt-BR.
 
-> **Atenção:** o projeto foi migrado de Flask/Python para **Express.js + TypeScript**. Os arquivos `app.py`, `config.py`, `core/`, `middleware/` (Python) e `venv/` são legados e **não são usados**. Todo o código ativo está em `src/`.
+## Versão da arquitetura
 
-## Stack
+`3.0.0` — migração ativa para Next.js 16. O Flask, o Django e o Express são legados. Não crie funcionalidades novas nessas bases.
 
-- **Runtime:** Node.js (via nvm)
-- **Framework:** Express.js + TypeScript
-- **Templates:** Nunjucks (`templates/`)
-- **Banco:** Neon PostgreSQL (`@neondatabase/serverless`)
-- **Auth:** Clerk (`@clerk/express`) — login via Clerk Account Portal, role admin em `publicMetadata`
-- **Upload:** Cloudinary (`src/lib/media.ts`)
-- **Email:** Nodemailer (`src/lib/mailer.ts`)
-- **Segurança:** helmet.js, CSRF próprio, rate-limit, sanitize-html, Zod
+## Stack ativa
+
+- Next.js 16 App Router + React 19 + TypeScript
+- Prisma 7 com adapter Neon em `lib/db.ts`
+- Clerk Next.js para autenticação e autorização
+- Cloudinary em `lib/media.ts`
+- Nodemailer em `lib/mailer.ts`
+- Zod e `sanitize-html` para validação de entradas
 
 ## Comandos
 
 ```bash
-# Instalar dependências
-source /home/sth/.nvm/nvm.sh
-pnpm install
-
-# Dev (com hot reload)
 pnpm dev
-
-# Produção
+pnpm exec tsc --noEmit
+pnpm build
 pnpm start
-
-# Verificar TypeScript
-npx tsc --noEmit
-
-# Acesso
-# Site:  http://localhost:5000
-# Admin: http://localhost:5000/admin (requer login Clerk com role admin)
 ```
 
-## Estrutura principal (`src/`)
+Ambiente local: `http://localhost:3000`.
 
-```
-src/
-  app.ts                  # Entry point + helmet CSP + Clerk + session + rotas
-  config.ts               # Zod env validation (SECRET_KEY, CLERK_* obrigatórias)
-  db.ts                   # initDb(), dbQuery<T>, queryOne<T>, sql tagged template, seeds
-  lib/
-    auth.ts               # loginRequired (Clerk-based), auditLog()
-    mailer.ts             # sendReplyEmail(), sendNewMessageNotification()
-    media.ts              # uploadImage() via Cloudinary
-    cache.ts              # cache simples em memória
-    csrf.ts               # geração de token CSRF
-  middleware/
-    session.ts            # checkSession — popula res.locals via Clerk + flash + CSRF
-    csrf.ts               # csrfProtect — valida CSRF em POST/PUT/DELETE
-    rate-limit.ts         # mensagemRateLimitMiddleware (5/15min)
-    logger.ts             # requestLogger estruturado
-  routes/
-    public.ts             # GET /, /noticias, /noticias/:id, /comunidades, /santos, POST /api/enviar-mensagem
-    auth.ts               # GET /sign-in, /admin (redirect Clerk), /logout
-    admin/
-      index.ts            # /admin/dashboard
-      noticias.ts         # CRUD /admin/noticias
-      horarios.ts         # CRUD /admin/horarios
-      galeria.ts          # CRUD /admin/galeria
-      informacoes.ts      # CRUD /admin/informacoes
-      configuracoes.ts    # /admin/configuracoes
-      mensagens.ts        # /admin/mensagens (lista + resposta por email)
-      conteudo.ts         # /admin/conteudo-site
-      imagens.ts          # /admin/banco-imagens
-      comunidades.ts      # CRUD /admin/comunidades
-      santos.ts           # CRUD /admin/santos
-  types/index.ts          # Interfaces TypeScript + augmentations express-session/Express.Locals
+## Estrutura ativa
+
+```text
+app/
+  (site)/                    # páginas públicas
+  admin/                     # painel protegido + Server Actions
+  api/enviar-mensagem/       # formulário público de contato
+  sign-in/                   # login Clerk
+components/
+  admin/                     # componentes compartilhados do painel
+lib/
+  admin-auth.ts              # exige conta Clerk com role admin
+  content.ts                 # sanitização e helpers públicos
+  db.ts                      # singleton Prisma com Neon
+  mailer.ts                  # notificações e respostas SMTP
+  media.ts                   # upload Cloudinary
+prisma/schema.prisma         # schema do banco existente
+proxy.ts                     # clerkMiddleware para rotas /admin
+legacy-express/              # implementação anterior, somente referência
 ```
 
-## Auth (Clerk)
+## Autenticação
 
-- **Middleware:** `clerkMiddleware()` adicionado em app.ts ANTES das rotas
-- **loginRequired:** usa `getAuth(req)` para verificar `userId` e `sessionClaims.metadata.role === 'admin'`
-- **Session:** express-session com MemoryStore (apenas para flash messages + CSRF, NÃO para auth)
-- **Configuração Clerk Dashboard:**
-  1. Criar app "Igreja São Sebastião"
-  2. Em Configure → Sessions → Customize session token: `{ "metadata": "{{user.public_metadata}}" }`
-  3. Criar user admin → Public metadata: `{ "role": "admin" }`
-  4. Copiar `CLERK_PUBLISHABLE_KEY` e `CLERK_SECRET_KEY` para `.env`
+- `proxy.ts` exige sessão Clerk nas rotas `/admin(.*)`.
+- `lib/admin-auth.ts` exige `publicMetadata.role === "admin"`.
+- Cada Server Action chama `requireAdmin()` novamente antes de alterar dados.
+- Configure `publicMetadata` da conta administrativa no Clerk:
 
-## Padrão DB (Neon)
+```json
+{ "role": "admin" }
+```
 
-- `dbQuery<T>` — tagged template literal, retorna `Promise<T[]>`
-- `queryOne<T>` — retorna `T | null`
-- PostgreSQL: SERIAL PRIMARY KEY, BOOLEAN DEFAULT TRUE/FALSE, TIMESTAMPTZ DEFAULT NOW()
-- Schema criado em `initDb()` com `CREATE TABLE IF NOT EXISTS`
-- **Tabelas:** noticias, horarios_missas, paroquia_info, galeria, contatos, configuracoes, mensagens_contato, users, audit_log, session, comunidades, **santos**
-- **Seeds:** santos (padroeiros + jovens) e comunidades reais de Ponte Nova inseridos condicionalmente
+## Dados
 
-## Env vars obrigatórias
+- Não altere nomes de tabelas ou colunas sem migração explícita: o banco Neon já existia antes do Next.js.
+- Campos HTML publicados devem passar por `sanitizeRichText()`.
+- Uploads aceitos: JPEG, PNG, GIF e WEBP, com limite definido por `MAX_FILE_SIZE`.
+- As imagens novas são armazenadas no Cloudinary.
 
-| Var | Uso |
-|---|---|
-| `DATABASE_URL` | Neon PostgreSQL connection string |
-| `SECRET_KEY` | Segredo de sessão (mín. 32 chars) |
-| `CLERK_PUBLISHABLE_KEY` | Chave pública Clerk (pk_...) |
-| `CLERK_SECRET_KEY` | Chave secreta Clerk (sk_...) |
+## Painel administrativo
 
-## Env vars opcionais (mas recomendadas em prod)
+As páginas em `app/admin/` cobrem dashboard, notícias, missas, confissões, galeria, comunidades e seus horários, santos, vídeos, mensagens, conteúdo da homepage, informações avançadas, configurações, contatos, upload avulso, permissões Clerk e ajuda.
 
-| Var | Uso |
-|---|---|
-| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | Upload de imagens |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | Emails (reply + notificação) |
-| `SITE_URL` | URL pública (usado no link do email de notificação) |
-| `PORT` | Porta (padrão: 5000) |
+## Deploy
 
-## Páginas públicas
+A Vercel deve usar a detecção nativa do Next.js. Não recrie o `vercel.json` legado que apontava para `src/app.ts`.
 
-| Rota | Template | Descrição |
-|------|----------|-----------|
-| `/` | `index.html` | Homepage com seções |
-| `/noticias` | `noticias.html` | Grid de notícias |
-| `/noticias/:id` | `noticia.html` | Notícia individual |
-| `/comunidades` | `comunidades.html` | Grid de comunidades |
-| `/santos` | `santos.html` | Santos padroeiros + jovens por categoria |
+Variáveis obrigatórias:
 
-## Templates Nunjucks
+| Variável | Uso |
+| --- | --- |
+| `DATABASE_URL` | conexão pooled Neon no runtime |
+| `DIRECT_URL` | conexão direta usada pelo Prisma CLI |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | frontend Clerk |
+| `CLERK_SECRET_KEY` | backend Clerk |
 
-- Filtros customizados: `nl2br`, `pipe_split` (split por `|`), `date_short`
-- Flash messages via `res.locals.messages = [{category, text}]`
-- `info_paroquia.get('chave', {}).get('titulo')` — conteúdo curto
-- `info_paroquia.get('chave', {}).get('conteudo')` — conteúdo longo (HTML)
-- Campos separados por `|` usam filtro `pipe_split` (ex: `confissoes_horarios`, `historia_marcos`)
+Variáveis recomendadas:
 
-## Deploy (Vercel)
+| Variável | Uso |
+| --- | --- |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | uploads |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | e-mails |
+| `SITE_URL` | links absolutos e metadata |
+| `MAX_FILE_SIZE` | limite de upload em bytes |
 
-`vercel.json` já configurado. Env vars a configurar:
-1. `DATABASE_URL` — Neon connection string (pooled)
-2. `SECRET_KEY` — string aleatória ≥ 32 chars
-3. `CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` — keys do Clerk Dashboard
-4. `CLOUDINARY_*` — para upload de imagens funcionar
-5. `SMTP_*` + `SITE_URL` — para emails funcionarem
+## Bugs corrigidos: não regredir
 
-> **Atenção:** arquivos em `static/uploads/` NÃO persistem no Vercel (serverless). Todas as imagens devem estar no Cloudinary.
-
-## Gotchas
-
-- `paroquia_info.secao` é UNIQUE — use `ON CONFLICT (secao) DO NOTHING` em inserts
-- CSRF: rotas `/api/*` são isentas; todas as outras POST/PUT/DELETE precisam do token (apenas para users autenticados)
-- Auth é 100% Clerk — NÃO há mais bcryptjs, connect-pg-simple, ou login por username/senha
-- Tabela `users` mantida para FK do `audit_log`, mas auth é via Clerk
-- `database.db` na raiz é legado do Flask — ignorar
-- Santos sem imagem mostram placeholder com ícone de cruz
-- Comunidades seed: Bom Pastor (Copacabana), São Geraldo, Vila Alvarenga
+- A página pública de horários deve usar nomes completos como `Segunda-feira`; o banco existente não usa apenas `Segunda`.
+- Rotas administrativas precisam validar role no servidor em cada mutação, além da proteção de navegação.
+- Não reintroduzir o `vercel.json` do Express: ele direcionava o deploy para um arquivo removido.
