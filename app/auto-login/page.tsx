@@ -5,13 +5,13 @@ import { useSignIn } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function AutoLoginPage() {
-  const { isLoaded, signIn, setActive } = useSignIn()
+  const { signIn, setActive } = useSignIn()
   const router = useRouter()
   const params = useSearchParams()
   const [msg, setMsg] = useState('Entrando...')
 
   useEffect(() => {
-    if (!isLoaded || !signIn) return
+    if (!signIn || !setActive) return
     const token = params.get('token')
     if (!token) { setMsg('Token ausente.'); return }
     ;(async () => {
@@ -27,7 +27,7 @@ export default function AutoLoginPage() {
         setMsg('Erro: ' + (e instanceof Error ? e.message : String(e)))
       }
     })()
-  }, [isLoaded, signIn, setActive, params, router])
+  }, [signIn, setActive, params, router])
 
   return (
     <main style={{ padding: 40, fontFamily: 'system-ui', textAlign: 'center' }}>
