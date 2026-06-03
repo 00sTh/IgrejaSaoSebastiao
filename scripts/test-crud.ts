@@ -86,7 +86,6 @@ async function main() {
   await run('mensagens_contato.count', async () => ({ count: await prisma.mensagens_contato.count() }))
   await run('configuracoes.count', async () => ({ count: await prisma.configuracoes.count() }))
   await run('users.count', async () => ({ count: await prisma.users.count() }))
-  await run('banco_imagens.count', async () => ({ count: await prisma.banco_imagens.count() }))
 
   console.log('\n=== CLEANUP ===')
   const rm = async (model: string, id?: number) => {
