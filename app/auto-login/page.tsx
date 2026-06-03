@@ -5,29 +5,23 @@ import { useSignIn } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 export default function AutoLoginPage() {
-  const { signIn, setActive } = useSignIn()
+  const { signIn } = useSignIn()
   const router = useRouter()
   const params = useSearchParams()
   const [msg, setMsg] = useState('Entrando...')
 
   useEffect(() => {
-    if (!signIn || !setActive) return
+    if (!signIn) return
     const token = params.get('token')
     if (!token) { setMsg('Token ausente.'); return }
     ;(async () => {
-      try {
-        const res = await signIn.create({ strategy: 'ticket', ticket: token })
-        if (res.status === 'complete' && res.createdSessionId) {
-          await setActive({ session: res.createdSessionId })
-          router.replace('/admin')
-        } else {
-          setMsg('Status: ' + res.status)
-        }
-      } catch (e: unknown) {
-        setMsg('Erro: ' + (e instanceof Error ? e.message : String(e)))
-      }
+      const res = await signIn.ticket({ ticket: token })
+      if (res.error) { setMsg('Erro: ' + res.error.message); return }
+      const fin = await signIn.finalize()
+      if (fin.error) { setMsg('Erro ao finalizar: ' + fin.error.message); return }
+      router.replace('/admin')
     })()
-  }, [signIn, setActive, params, router])
+  }, [signIn, params, router])
 
   return (
     <main style={{ padding: 40, fontFamily: 'system-ui', textAlign: 'center' }}>
