@@ -1,0 +1,159 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model noticias {
+  id           Int       @id @default(autoincrement())
+  titulo       String
+  subtitulo    String?
+  conteudo     String
+  imagem_url   String?
+  tipo         String    @default("Notícia")
+  data_criacao DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model horarios_missas {
+  id         Int      @id @default(autoincrement())
+  dia_semana String
+  horario    String
+  tipo       String?
+  nome       String?
+  ativo      Boolean? @default(true)
+}
+
+model horarios_confissao {
+  id         Int      @id @default(autoincrement())
+  dia_semana String
+  horario    String
+  ativo      Boolean? @default(true)
+}
+
+model paroquia_info {
+  id       Int    @id @default(autoincrement())
+  secao    String @unique
+  titulo   String
+  conteudo String
+  ordem    Int?   @default(0)
+}
+
+model galeria {
+  id          Int       @id @default(autoincrement())
+  titulo      String
+  descricao   String?
+  categoria   String?
+  imagem_url  String
+  data_upload DateTime? @default(now()) @db.Timestamptz(6)
+  ativo       Boolean?  @default(true)
+}
+
+model contatos {
+  id    Int     @id @default(autoincrement())
+  tipo  String
+  valor String
+  icone String?
+  ordem Int?    @default(0)
+}
+
+model configuracoes {
+  chave     String  @id
+  valor     String
+  descricao String?
+}
+
+model mensagens_contato {
+  id            Int       @id @default(autoincrement())
+  nome          String
+  email         String
+  mensagem      String
+  lida          Boolean?  @default(false)
+  resposta      String?
+  data_resposta DateTime? @db.Timestamptz(6)
+  data_criacao  DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model comunidades {
+  id             Int                   @id @default(autoincrement())
+  nome           String                @unique
+  bairro         String
+  imagem_url     String?
+  ativo          Boolean?              @default(true)
+  ordem          Int?                  @default(0)
+  data_criacao   DateTime?             @default(now()) @db.Timestamptz(6)
+  descricao      String?
+  endereco       String?
+  mapa_url       String?
+  conteudo_extra String?
+  horarios       comunidade_horarios[]
+}
+
+model comunidade_horarios {
+  id              Int         @id @default(autoincrement())
+  comunidade_id   Int
+  tipo            String      @default("missa")
+  titulo          String?
+  dia_semana      String?
+  data_especifica DateTime?   @db.Date
+  horario         String
+  descricao       String?
+  ativo           Boolean?    @default(true)
+  comunidade      comunidades @relation(fields: [comunidade_id], references: [id], onDelete: Cascade)
+}
+
+model santos {
+  id           Int       @id @default(autoincrement())
+  nome         String
+  descricao    String?
+  imagem_url   String?
+  categoria    String    @default("outros")
+  dia_festa    String?
+  ativo        Boolean?  @default(true)
+  ordem        Int?      @default(0)
+  data_criacao DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model videos {
+  id           Int       @id @default(autoincrement())
+  titulo       String
+  url_youtube  String
+  descricao    String?
+  ativo        Boolean?  @default(true)
+  ordem        Int?      @default(0)
+  data_criacao DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model users {
+  id              Int         @id @default(autoincrement())
+  username        String      @unique
+  password_hash   String
+  email           String?
+  role            String      @default("viewer")
+  is_active       Boolean?    @default(true)
+  created_at      DateTime?   @default(now()) @db.Timestamptz(6)
+  last_login      DateTime?   @db.Timestamptz(6)
+  failed_attempts Int?        @default(0)
+  audit_logs      audit_log[]
+}
+
+model audit_log {
+  id          Int       @id @default(autoincrement())
+  user_id     Int?
+  action      String
+  entity_type String?
+  entity_id   Int?
+  old_value   String?
+  new_value   String?
+  ip_address  String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  user        users?    @relation(fields: [user_id], references: [id])
+}
+
+model session {
+  sid    String   @id @db.VarChar
+  sess   Json     @db.Json
+  expire DateTime @db.Timestamp(6)
+}

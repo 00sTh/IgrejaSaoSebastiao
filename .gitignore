@@ -25,6 +25,8 @@ __pycache__/
 # Ambiente e Configurações Sensíveis
 .env
 *.env
+.env.local
+.env*.local
 !.env.example
 
 # Banco de Dados
@@ -40,6 +42,7 @@ backups/
 # Uploads de Usuários
 static/uploads/*
 !static/uploads/.gitkeep
+legacy-express/static/uploads/
 
 # IDEs e Editores
 .vscode/
@@ -65,6 +68,17 @@ dist/
 build/
 *.egg-info/
 pip-log.txt
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Prisma client gerado (regenerado no build via postinstall)
+lib/generated/
+
+# Scripts temporários de introspecção
+_introspect*.mjs
 
 # Sistema Operacional
 Thumbs.db
