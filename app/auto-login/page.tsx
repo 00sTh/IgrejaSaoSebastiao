@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSignIn } from '@clerk/nextjs'
 import { useRouter, useSearchParams } from 'next/navigation'
 
-export default function AutoLoginPage() {
+function AutoLoginInner() {
   const { signIn } = useSignIn()
   const router = useRouter()
   const params = useSearchParams()
@@ -24,9 +24,19 @@ export default function AutoLoginPage() {
   }, [signIn, params, router])
 
   return (
-    <main style={{ padding: 40, fontFamily: 'system-ui', textAlign: 'center' }}>
+    <>
       <h1>Login automático</h1>
       <p>{msg}</p>
+    </>
+  )
+}
+
+export default function AutoLoginPage() {
+  return (
+    <main style={{ padding: 40, fontFamily: 'system-ui', textAlign: 'center' }}>
+      <Suspense fallback={<p>Carregando...</p>}>
+        <AutoLoginInner />
+      </Suspense>
     </main>
   )
 }
